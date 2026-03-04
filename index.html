@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Transaction Dashboard</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <!-- Login Screen -->
+    <div id="loginScreen" class="login-screen">
+        <div class="login-container">
+            <h1>Transaction Dashboard</h1>
+            <form id="loginForm">
+                <input type="text" id="username" placeholder="Username" required>
+                <input type="password" id="password" placeholder="Password" required>
+                <button type="submit">Login</button>
+                <p id="loginError" class="login-error"></p>
+            </form>
+        </div>
+    </div>
+
+    <div class="container" id="mainContent" style="display: none;">
+        <div class="header">
+            <h1>Transaction Dashboard</h1>
+            <div class="header-right">
+                <button onclick="logout()" class="logout-btn">Logout</button>
+                <div class="theme-switcher">
+                    <select id="themeSelect" onchange="changeTheme(this.value)">
+                        <option value="default">Default</option>
+                        <option value="dark">Dark</option>
+                        <option value="cinnamon">Cinnamon</option>
+                        <option value="dark-amber">Dark Amber</option>
+                        <option value="espresso">Espresso</option>
+                        <option value="winter">Winter</option>
+                        <option value="purple">Purple</option>
+                        <option value="pink">Pink</option>
+                        <option value="red">Red</option>
+                        <option value="green">Green</option>
+                        <option value="teal">Teal</option>
+                    </select>
+                </div>
+                <div class="last-updated" id="lastUpdated">Loading...</div>
+            </div>
+        </div>
+
+        <div class="date-range">
+            <input type="date" id="startDate">
+            <span>to</span>
+            <input type="date" id="endDate">
+            <button onclick="applyDateFilter()">Apply</button>
+            <button onclick="showTransactionModal()">Transactions</button>
+        </div>
+
+        <div class="quick-filters">
+            <span class="filter-chip" onclick="setQuickFilter('today')">Today</span>
+            <span class="filter-chip" onclick="setQuickFilter('yesterday')">Yesterday</span>
+            <span class="filter-chip" onclick="setQuickFilter('week')">This Week</span>
+            <span class="filter-chip" onclick="setQuickFilter('month')">This Month</span>
+            <span class="filter-chip" onclick="setQuickFilter('month1-15')">1st - 15th</span>
+            <span class="filter-chip" onclick="setQuickFilter('month16-31')">16th - End</span>
+            <span class="filter-chip" onclick="setQuickFilter('previous')">Previous Month</span>
+            <span class="filter-chip" onclick="setQuickFilter('all')">All Time</span>
+        </div>
+
+        <div id="dashboardContent" style="display: none;">
+            <div class="kpi-grid" id="kpiCards"></div>
+
+            <div class="charts-row">
+                <div class="chart-card">
+                    <div class="chart-title">
+                        <span>Daily Transaction Trend</span>
+                    </div>
+                    <div class="chart-container">
+                        <canvas id="trendChart"></canvas>
+                    </div>
+                </div>
+                <div class="chart-card">
+                    <div class="chart-title">
+                        <span>Channel Distribution</span>
+                    </div>
+                    <div class="chart-container">
+                        <canvas id="channelChart"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <div class="tables-section">
+                <div class="table-card">
+                    <div class="table-header">
+                        <h3>Daily Summary</h3>
+                        <span class="badge verified" id="dailyCount">0 days</span>
+                    </div>
+                    <div style="max-height: 400px; overflow-y: auto;">
+                        <table id="dailyTable">
+                            <thead>
+                                <tr>
+                                    <th>Date</th>
+                                    <th>Tx</th>
+                                    <th>GCash</th>
+                                    <th>Alipay</th>
+                                    <th>Total</th>
+                                </tr>
+                            </thead>
+                            <tbody id="dailyBody"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="table-card">
+                    <div class="table-header">
+                        <h3>Branch Performance</h3>
+                        <span class="badge verified" id="branchCount">0 branches</span>
+                    </div>
+                    <div class="branch-list" id="branchList"></div>
+                </div>
+            </div>
+
+            <div class="table-card" style="margin-top: 20px;">
+                <div class="table-header">
+                        <h3>Recent Transactions</h3>
+                    <span class="badge pending" id="recentCount">Last 10</span>
+                </div>
+                <div style="overflow-x: auto;">
+                    <table id="recentTable">
+                        <thead>
+                            <tr>
+                                <th>Date</th>
+                                <th>Branch</th>
+                                <th>Channel</th>
+                                <th>Amount</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody id="recentBody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <div id="loading" class="loading">
+            <div class="spinner"></div>
+            <p>Loading transaction data from Firebase...</p>
+        </div>
+
+        <div id="error" class="error" style="display: none;"></div>
+    </div>
+
+    <!-- Modal -->
+    <div id="transactionModal" class="modal" style="display: none;">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>Transactions</h3>
+                <button class="modal-close" onclick="closeModal()">&times;</button>
+            </div>
+            <div class="modal-body">
+                <table id="transactionTable">
+                    <thead>
+                        <tr>
+                            <th>Transaction Date</th>
+                            <th>Branch</th>
+                            <th>Transaction Amount</th>
+                            <th>Transaction Code</th>
+                            <th>Channel</th>
+                            <th>Settlement Amount</th>
+                        </tr>
+                    </thead>
+                    <tbody id="transactionBody"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-auth.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@3.9.1/dist/chart.min.js"></script>
+    <script src="app.js"></script>
+</body>
+</html>
